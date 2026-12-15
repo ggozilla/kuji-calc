@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>쿠지 확률계산기</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fffdf8;
+      --surface-2: #efeae0;
+      --ink: #1e1b18;
+      --muted: #6f675e;
+      --line: #dfd7c9;
+      --accent: #d93829;
+      --accent-soft: rgba(217, 56, 41, 0.12);
+      --gold: #c98a12;
+      --gold-soft: rgba(201, 138, 18, 0.14);
+      --ok: #1d7a4c;
+      --shadow: 0 8px 24px rgba(30, 27, 24, 0.06);
+      --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141312;
+        --surface: #1e1c1a;
+        --surface-2: #282522;
+        --ink: #f4efe6;
+        --muted: #a69d91;
+        --line: #34302b;
+        --accent: #ff5b4a;
+        --accent-soft: rgba(255, 91, 74, 0.16);
+        --gold: #f0b43b;
+        --gold-soft: rgba(240, 180, 59, 0.16);
+        --ok: #46c484;
+        --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 18px 16px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .ticket-badge {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 10px var(--accent-soft);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .reset-btn:active {
+      transform: scale(0.97);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 740px) {
+      .layout {
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    /* Hero probability ticket */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 92% 14%, var(--gold-soft), transparent 46%),
+        radial-gradient(circle at 8% 92%, var(--accent-soft), transparent 44%),
+        var(--surface);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .hero-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    .prob-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin: 4px 0 10px;
+    }
+
+    .prob-num {
+      font-family: var(--font);
+      font-weight: 800;
+      font-size: 52px;
+      line-height: 1;
+      letter-spacing: -1px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prob-pct {
+      font-family: var(--font);
+      font-weight: 800;
+      font-size: 24px;
+      color: var(--accent);
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), var(--accent));
+      transition: width 0.25s ease;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .stat {
+      min-width: 0;
+    }
+
+    .stat-k {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-v {
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inputs */
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-btn {
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      user-select: none;
+      font-family: inherit;
+    }
+
+    .step-btn:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .num-input {
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      text-align: center;
+      font-family: var(--font);
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 0 8px;
+      outline: none;
+    }
+
+    .num-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .warn {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .warn.show {
+      display: block;
+    }
+
+    /* Simulation / Breakdown */
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .milestones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mile {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .mile-k {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .mile-v {
+      font-family: var(--font);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .table-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .t-row {
+      display: grid;
+      grid-template-columns: 58px 1fr 62px;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .t-row.current .t-draws,
+    .t-row.current .t-pct {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .t-draws {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .t-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .t-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--gold);
+    }
+
+    .t-row.current .t-bar > span {
+      background: var(--accent);
+    }
+
+    .t-pct {
+      text-align: right;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .act-btn {
+      flex: 1;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .act-btn.hit {
+      border-color: rgba(29, 122, 76, 0.35);
+      color: var(--ok);
+    }
+    .act-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Kuji Tear Ticket (50:50 helper) */
+    .kuji-oracle {
+      margin-top: 14px;
+    }
+
+    .kuji-ticket-stage {
+      position: relative;
+      border-radius: 14px;
+      border: 2px dashed var(--line);
+      background: var(--surface-2);
+      overflow: hidden;
+      min-height: 124px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .kuji-inside {
+      padding: 20px 16px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .kuji-stamp {
+      display: inline-block;
+      padding: 8px 22px;
+      border-radius: 10px;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      border: 3px solid currentColor;
+      transform: rotate(-2deg) scale(0.92);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .kuji-ticket-stage.peeled .kuji-stamp {
+      transform: rotate(-2deg) scale(1);
+      opacity: 1;
+    }
+
+    .kuji-stamp.yes {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .kuji-stamp.no {
+      color: var(--muted);
+      background: var(--surface);
+    }
+
+    .kuji-submsg {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kuji-cover {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #fffdf7 0%, #f7efe0 100%);
+      color: #3a2e22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 16px;
+      border-radius: 12px;
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+      transform-origin: top center;
+      z-index: 2;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .kuji-cover {
+        background: linear-gradient(135deg, #2b2620 0%, #211d18 100%);
+        color: #f4ece0;
+      }
+    }
+
+    .kuji-ticket-stage.peeled .kuji-cover {
+      transform: translateY(-108%) rotate(-4deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .kuji-cover-strip {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      border-bottom: 1.5px dashed rgba(128, 128, 128, 0.45);
+      padding-bottom: 5px;
+      width: 78%;
+      text-align: center;
+    }
+
+    .kuji-cover-main {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .kuji-cover-hint {
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
+    .kuji-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kuji-hist {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .k-dot {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .k-dot.yes {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .top-warning {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .top-warning:active {
+      transform: scale(0.99);
+    }
+
+    .top-warning-main {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .top-warning-sub {
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .disclaimer {
+      margin-top: 18px;
+      padding: 14px 4px 0;
+      border-top: 1px dashed var(--line);
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .disclaimer a {
+      color: var(--muted);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="top-warning" href="https://m.bunjang.co.kr/" target="_blank" rel="noopener noreferrer">
+      <div class="top-warning-main">💡 쿠지 전 번개장터 시세도 확인해 보세요</div>
+      <div class="top-warning-sub">외부 링크 ↗</div>
+    </a>
+    <header>
+      <div class="brand">
+        <div class="ticket-badge">KUJI</div>
+        <div>
+          <h1>쿠지 확률계산기</h1>
+          <div class="sub">비복원추출 기준 · 1개 이상 뽑을 확률</div>
+        </div>
+      </div>
+      <button class="reset-btn" id="resetBtn" type="button">기본값</button>
+    </header>
+
+    <div class="layout">
+      <div style="display:flex; flex-direction:column; gap:14px; min-width:0;">
+        <section class="card hero" aria-live="polite">
+          <div class="hero-top">
+            <span class="hero-label">원하는 상 1개 이상 당첨 확률</span>
+            <span class="pill" id="remainRatioPill">남은 45장 · 목표 3개</span>
+          </div>
+          <div class="prob-main">
+            <span class="prob-num" id="probNum">30.26</span>
+            <span class="prob-pct">%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="probBar"></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat">
+              <div class="stat-k">1회당 확률</div>
+              <div class="stat-v" id="singleProb">6.67%</div>
+            </div>
+            <div class="stat">
+              <div class="stat-k">기대 당첨 수</div>
+              <div class="stat-v" id="expectedVal">0.33개</div>
+            </div>
+            <div class="stat">
+              <div class="stat-k">모두 꽝 확률</div>
+              <div class="stat-v" id="missProb">69.74%</div>
+            </div>
+          </div>
+          <div class="stat" style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; padding:10px 12px;">
+            <div class="stat-k" style="margin-bottom:0;">선택 횟수 총 금액 (<span id="costDrawsLabel">5회</span>)</div>
+            <div class="stat-v" id="totalCostVal" style="color:var(--accent); font-size:17px;">60,000원</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="inputs-grid">
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label" for="inRemaining">남은 수량</label>
+                <span class="field-hint" id="hintRemaining">현재 판에 남은 전체 수량</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" type="button" data-target="remaining" data-delta="-1">−</button>
+                <input class="num-input" id="inRemaining" type="number" inputmode="numeric" min="1" value="45" />
+                <button class="step-btn" type="button" data-target="remaining" data-delta="1">+</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label" for="inTarget">원하는상 수량</label>
+                <span class="field-hint" id="hintTarget">남은 판 안의 목표 상 개수</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" type="button" data-target="target" data-delta="-1">−</button>
+                <input class="num-input" id="inTarget" type="number" inputmode="numeric" min="0" value="3" />
+                <button class="step-btn" type="button" data-target="target" data-delta="1">+</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label" for="inDraws">횟수</label>
+                <span class="field-hint" id="hintDraws">이번에 뽑을 횟수</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" type="button" data-target="draws" data-delta="-1">−</button>
+                <input class="num-input" id="inDraws" type="number" inputmode="numeric" min="1" value="5" />
+                <button class="step-btn" type="button" data-target="draws" data-delta="1">+</button>
+              </div>
+              <div class="quick-chips" id="drawChips">
+                <button class="chip" type="button" data-draws="1">1회</button>
+                <button class="chip" type="button" data-draws="3">3회</button>
+                <button class="chip" type="button" data-draws="5">5회</button>
+                <button class="chip" type="button" data-draws="10">10회</button>
+                <button class="chip" type="button" data-draws="all">전체(올인)</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label" for="inPrice">1회 금액 (원)</label>
+                <span class="field-hint">1뽑기당 가격</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" type="button" data-target="price" data-delta="-1000">−</button>
+                <input class="num-input" id="inPrice" type="number" inputmode="numeric" min="0" step="500" value="12000" />
+                <button class="step-btn" type="button" data-target="price" data-delta="1000">+</button>
+              </div>
+              <div class="quick-chips" id="priceChips">
+                <button class="chip" type="button" data-price="12000">12,000원</button>
+                <button class="chip" type="button" data-price="13000">13,000원</button>
+                <button class="chip" type="button" data-price="14000">14,000원</button>
+                <button class="chip" type="button" data-price="15000">15,000원</button>
+                <button class="chip" type="button" data-price="16000">16,000원</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="warn" id="warnBox"></div>
+
+          <div class="live-actions">
+            <button class="act-btn" id="missOneBtn" type="button">방금 1회 꽝 (−1)</button>
+            <button class="act-btn hit" id="hitOneBtn" type="button">방금 1회 당첨 (−1/−1)</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" style="min-width:0;">
+        <div class="section-title">
+          <span>목표 확률까지 필요한 횟수</span>
+          <span class="sub">현재 남은 판 기준</span>
+        </div>
+        <div class="milestones">
+          <div class="mile">
+            <div class="mile-k">50% 이상</div>
+            <div class="mile-v" id="m50">-</div>
+            <div class="mile-k" id="m50Cost" style="margin-top:2px;"></div>
+          </div>
+          <div class="mile">
+            <div class="mile-k">80% 이상</div>
+            <div class="mile-v" id="m80">-</div>
+            <div class="mile-k" id="m80Cost" style="margin-top:2px;"></div>
+          </div>
+          <div class="mile">
+            <div class="mile-k">90% 이상</div>
+            <div class="mile-v" id="m90">-</div>
+            <div class="mile-k" id="m90Cost" style="margin-top:2px;"></div>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <span>횟수별 확률 비교</span>
+          <span class="sub">선택 횟수 강조</span>
+        </div>
+        <div class="table-list" id="compareTable"></div>
+      </section>
+    </div>
+
+    <section class="card kuji-oracle">
+      <div class="section-title">
+        <span>🎟️ 쿠지 종이 뜯기 (한다 / 안 한다)</span>
+        <span class="sub">50% : 50%</span>
+      </div>
+      <div class="kuji-ticket-stage" id="kujiStage" role="button" tabindex="0" aria-label="쿠지 종이 뜯기">
+        <div class="kuji-inside">
+          <div class="kuji-stamp" id="kujiStamp">한다!</div>
+          <div class="kuji-submsg" id="kujiSubmsg">종이를 다시 덮어 새로 뽑을 수 있어요</div>
+        </div>
+        <div class="kuji-cover">
+          <div class="kuji-cover-strip">✂ ┈┈┈┈┈ PEEL HERE ┈┈┈┈┈ ✂</div>
+          <div class="kuji-cover-main">눌러서 쿠지 종이 뜯기</div>
+          <div class="kuji-cover-hint">50% 확률로 결정해 드려요</div>
+        </div>
+      </div>
+      <div class="kuji-foot">
+        <div class="kuji-hist" id="kujiHist"></div>
+        <button class="act-btn" id="kujiNewBtn" type="button" style="flex:0 0 auto; padding:0 14px; height:34px;">새 종이 뽑기</button>
+      </div>
+    </section>
+
+    <footer class="disclaimer">
+      <p>이 앱은 입력한 수량으로 확률을 계산하는 참고용 도구입니다. 복권·쿠지의 구매, 추첨, 결제 기능은 없으며 계산 결과가 당첨을 보장하지 않습니다. '종이 뜯기'는 재미로 쓰는 50:50 도구입니다.</p>
+      <p>개인이 만든 비공식 앱으로, 반다이남코(이치방쿠지)와 번개장터와는 관련이 없습니다. 각 명칭은 해당 소유자의 것입니다.</p>
+      <p><a href="https://ggozilla.github.io/kuji-calc/privacy.html" target="_blank" rel="noopener noreferrer">개인정보처리방침</a></p>
+    </footer>
+  </div>
+
+  <script>
+    const DEFAULTS = { remaining: 45, target: 3, draws: 5, price: 12000 };
+    const KEYS = {
+      remaining: "kuji:remaining",
+      target: "kuji:target",
+      draws: "kuji:draws",
+      price: "kuji:price"
+    };
+
+    function readNum(key, fallback) {
+      const raw = localStorage.getItem(key);
+      if (raw === null || raw === "") return fallback;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    const state = {
+      remaining: readNum(KEYS.remaining, DEFAULTS.remaining),
+      target: readNum(KEYS.target, DEFAULTS.target),
+      draws: readNum(KEYS.draws, DEFAULTS.draws),
+      price: readNum(KEYS.price, DEFAULTS.price)
+    };
+
+    const elRemaining = document.getElementById("inRemaining");
+    const elTarget = document.getElementById("inTarget");
+    const elDraws = document.getElementById("inDraws");
+    const elPrice = document.getElementById("inPrice");
+
+    function syncInputs() {
+      elRemaining.value = state.remaining;
+      elTarget.value = state.target;
+      elDraws.value = state.draws;
+      elPrice.value = state.price;
+    }
+
+    function saveState() {
+      localStorage.setItem(KEYS.remaining, String(state.remaining));
+      localStorage.setItem(KEYS.target, String(state.target));
+      localStorage.setItem(KEYS.draws, String(state.draws));
+      localStorage.setItem(KEYS.price, String(state.price));
+    }
+
+    // Hypergeometric P(X >= 1) = 1 - C(N-K, n) / C(N, n)
+    function calcAtLeastOne(N, K, n) {
+      if (N <= 0 || K <= 0 || n <= 0) return 0;
+      if (K >= N) return 1;
+      if (n > N - K) return 1;
+      let pZero = 1;
+      for (let i = 0; i < n; i++) {
+        pZero *= (N - K - i) / (N - i);
+      }
+      return Math.max(0, Math.min(1, 1 - pZero));
+    }
+
+    function drawsForThreshold(N, K, threshold) {
+      if (N <= 0 || K <= 0) return null;
+      for (let n = 1; n <= N; n++) {
+        if (calcAtLeastOne(N, K, n) >= threshold) return n;
+      }
+      return null;
+    }
+
+    function fmtPct(p) {
+      const pct = p * 100;
+      if (pct >= 99.995 && p < 1) return "99.99";
+      return pct.toFixed(2);
+    }
+
+    function render() {
+      const remaining = Math.max(1, Math.floor(Number(state.remaining) || 1));
+      const target = Math.max(0, Math.floor(Number(state.target) || 0));
+      const draws = Math.max(1, Math.floor(Number(state.draws) || 1));
+      const price = Math.max(0, Math.floor(Number(state.price) || 0));
+
+      const warnings = [];
+      if (target > remaining) warnings.push("원하는상 수량이 남은 수량보다 많아 100%로 계산됩니다.");
+      if (draws > remaining) warnings.push("횟수가 남은 수량보다 많아 남은 수량 전체 기준으로 계산됩니다.");
+
+      const warnBox = document.getElementById("warnBox");
+      if (warnings.length) {
+        warnBox.textContent = warnings.join(" ");
+        warnBox.classList.add("show");
+      } else {
+        warnBox.classList.remove("show");
+      }
+
+      const effK = Math.min(target, remaining);
+      const effN = Math.min(draws, remaining);
+
+      const prob = calcAtLeastOne(remaining, effK, effN);
+      const single = effK / remaining;
+      const expected = effN * single;
+      const miss = 1 - prob;
+
+      document.getElementById("probNum").textContent = fmtPct(prob);
+      document.getElementById("probBar").style.width = `${(prob * 100).toFixed(2)}%`;
+      document.getElementById("singleProb").textContent = `${(single * 100).toFixed(2)}%`;
+      document.getElementById("expectedVal").textContent = `${expected.toFixed(2)}개`;
+      document.getElementById("missProb").textContent = `${fmtPct(miss)}%`;
+
+      document.getElementById("remainRatioPill").textContent = `남은 ${remaining}장 · 목표 ${target}개`;
+      document.getElementById("costDrawsLabel").textContent = `${effN}회`;
+      document.getElementById("totalCostVal").textContent = `${(effN * price).toLocaleString("ko-KR")}원`;
+
+      // Milestones
+      const m50 = drawsForThreshold(remaining, effK, 0.5);
+      const m80 = drawsForThreshold(remaining, effK, 0.8);
+      const m90 = drawsForThreshold(remaining, effK, 0.9);
+      document.getElementById("m50").textContent = m50 ? `${m50}회` : "-";
+      document.getElementById("m80").textContent = m80 ? `${m80}회` : "-";
+      document.getElementById("m90").textContent = m90 ? `${m90}회` : "-";
+      document.getElementById("m50Cost").textContent = m50 && price > 0 ? `${(m50 * price).toLocaleString("ko-KR")}원` : "";
+      document.getElementById("m80Cost").textContent = m80 && price > 0 ? `${(m80 * price).toLocaleString("ko-KR")}원` : "";
+      document.getElementById("m90Cost").textContent = m90 && price > 0 ? `${(m90 * price).toLocaleString("ko-KR")}원` : "";
+
+      // Quick chips active state
+      document.querySelectorAll("#drawChips .chip").forEach(btn => {
+        const val = btn.dataset.draws;
+        const isAll = val === "all" && effN === remaining;
+        const isExact = val !== "all" && Number(val) === draws;
+        btn.classList.toggle("active", isAll || isExact);
+      });
+      document.querySelectorAll("#priceChips .chip").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.price) === price);
+      });
+
+      // Compare table
+      const candidates = new Set([1, 3, 5, 10, 15, 20, effN]);
+      const sorted = Array.from(candidates)
+        .filter(n => n >= 1 && n <= remaining)
+        .sort((a, b) => a - b);
+
+      const table = document.getElementById("compareTable");
+      table.innerHTML = "";
+      sorted.forEach(n => {
+        const p = calcAtLeastOne(remaining, effK, n);
+        const row = document.createElement("div");
+        row.className = "t-row" + (n === effN ? " current" : "");
+        row.innerHTML = `
+          <span class="t-draws">${n}회</span>
+          <div class="t-bar"><span style="width:${(p * 100).toFixed(2)}%"></span></div>
+          <span class="t-pct">${fmtPct(p)}%</span>
+        `;
+        table.appendChild(row);
+      });
+    }
+
+    function updateField(key, value) {
+      let n = Math.floor(Number(value));
+      if (!Number.isFinite(n)) n = (key === "target" || key === "price") ? 0 : 1;
+      if (key === "target" || key === "price") n = Math.max(0, n);
+      else n = Math.max(1, n);
+      state[key] = n;
+      syncInputs();
+      saveState();
+      render();
+    }
+
+    [
+      ["remaining", elRemaining],
+      ["target", elTarget],
+      ["draws", elDraws],
+      ["price", elPrice]
+    ].forEach(([key, input]) => {
+      input.addEventListener("input", () => {
+        if (input.value === "") return;
+        let n = Math.floor(Number(input.value));
+        if (!Number.isFinite(n)) return;
+        state[key] = (key === "target" || key === "price") ? Math.max(0, n) : Math.max(1, n);
+        saveState();
+        render();
+      });
+      input.addEventListener("blur", () => updateField(key, input.value));
+    });
+
+    document.querySelectorAll(".step-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.target;
+        const delta = Number(btn.dataset.delta);
+        updateField(key, state[key] + delta);
+      });
+    });
+
+    document.querySelectorAll("#drawChips .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.draws;
+        if (val === "all") {
+          updateField("draws", Math.max(1, state.remaining));
+        } else {
+          updateField("draws", Number(val));
+        }
+      });
+    });
+
+    document.querySelectorAll("#priceChips .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        updateField("price", Number(btn.dataset.price));
+      });
+    });
+
+    document.getElementById("missOneBtn").addEventListener("click", () => {
+      if (state.remaining > 1) {
+        state.remaining -= 1;
+        if (state.draws > state.remaining) state.draws = state.remaining;
+        syncInputs();
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById("hitOneBtn").addEventListener("click", () => {
+      if (state.remaining > 1) {
+        state.remaining -= 1;
+        if (state.target > 0) state.target -= 1;
+        if (state.draws > state.remaining) state.draws = state.remaining;
+        syncInputs();
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      Object.assign(state, DEFAULTS);
+      syncInputs();
+      saveState();
+      render();
+    });
+
+    syncInputs();
+    render();
+
+    // 50:50 Kuji Tear Helper
+    const kujiStage = document.getElementById("kujiStage");
+    const kujiStamp = document.getElementById("kujiStamp");
+    const kujiSubmsg = document.getElementById("kujiSubmsg");
+    const kujiHistEl = document.getElementById("kujiHist");
+    let kujiPeeled = false;
+    const kujiHistory = [];
+
+    function randomBit50() {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return (arr[0] & 1) === 1;
+      }
+      return Math.random() < 0.5;
+    }
+
+    function renderKujiHist() {
+      kujiHistEl.innerHTML = kujiHistory.map(isYes =>
+        `<span class="k-dot ${isYes ? "yes" : ""}">${isYes ? "한다" : "안 한다"}</span>`
+      ).join("");
+    }
+
+    function peelKuji() {
+      if (kujiPeeled) return;
+      const isYes = randomBit50();
+      kujiPeeled = true;
+      kujiStamp.textContent = isYes ? "한다! 🔥" : "안 한다 ✋";
+      kujiStamp.className = "kuji-stamp " + (isYes ? "yes" : "no");
+      kujiSubmsg.textContent = isYes ? "가즈아! 운명을 믿어 보세요" : "이번 판은 쿨하게 패스!";
+      kujiStage.classList.add("peeled");
+      kujiHistory.unshift(isYes);
+      if (kujiHistory.length > 6) kujiHistory.pop();
+      renderKujiHist();
+    }
+
+    function resetKuji() {
+      kujiPeeled = false;
+      kujiStage.classList.remove("peeled");
+    }
+
+    kujiStage.addEventListener("click", () => {
+      if (!kujiPeeled) peelKuji();
+      else resetKuji();
+    });
+    kujiStage.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (!kujiPeeled) peelKuji();
+        else resetKuji();
+      }
+    });
+    document.getElementById("kujiNewBtn").addEventListener("click", () => {
+      resetKuji();
+      setTimeout(peelKuji, 120);
+    });
+  </script>
+</body>
+</html>
